@@ -110,12 +110,26 @@ describe('VotesSheet', () => {
     });
   });
 
-  it('shows the vote already sent, which can be changed while the voting is open', () => {
+  it('once voted, there is no way to vote again: the result of everyone shows instead', () => {
     renderSheet(
-      snapshotWith({ rounds: [open('r1', 's1')], ratings: [rating('v1', 'ana', 's1', 4)] }),
+      snapshotWith({
+        rounds: [open('r1', 's1')],
+        ratings: [rating('v1', 'ana', 's1', 4), rating('v2', 'biel', 's1', 2)],
+      }),
     );
-    expect(screen.getByText('Vot enviat')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Canvia el vot' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Envia el vot|Canvia el vot/ })).toBeNull();
+    const results = screen.getByText('Resultats').closest('section')!;
+    expect(within(results).getByText('Pis s1')).toBeInTheDocument();
+    expect(within(results).getAllByText('3,0')).toHaveLength(5);
+    expect(within(results).getByText(/2 vots · Provisional/)).toBeInTheDocument();
+  });
+
+  it('whoever has not voted yet sees the card, not the running result', () => {
+    renderSheet(
+      snapshotWith({ rounds: [open('r1', 's1')], ratings: [rating('v2', 'biel', 's1', 2)] }),
+    );
+    expect(screen.getByRole('button', { name: 'Envia el vot' })).toBeInTheDocument();
+    expect(screen.queryByText('Resultats')).not.toBeInTheDocument();
   });
 
   it('ranks closed stops and keeps open ones out of the results', () => {

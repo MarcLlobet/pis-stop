@@ -452,14 +452,15 @@ describe('l’app, pantalla per pantalla', () => {
       await user.click(within(group).getByRole('radio', { name: '4 estrelles' }));
     }, Promise.resolve());
     await user.click(within(panel).getByRole('button', { name: 'Envia el vot' }));
-    await within(panel).findByText('Vot enviat');
-    // While it is open, nobody sees a running total.
-    expect(within(panel).queryByText('Resultats')).not.toBeInTheDocument();
+    // One vote per flat: the card goes, and the running result of everyone shows.
+    await within(panel).findByText('Resultats');
+    expect(within(panel).queryByRole('button', { name: 'Envia el vot' })).toBeNull();
+    expect(within(panel).getByText(/Provisional/)).toBeInTheDocument();
 
     // Júlia closes it (the host row's button, not the panel's close button)...
     const hostRow = within(panel).getByText('Votació oberta').closest('li') ?? expect.unreachable();
     await user.click(within(hostRow).getByRole('button', { name: 'Tanca' }));
-    await within(panel).findByText('Resultats');
+    await within(panel).findByText('Votació tancada');
     await user.keyboard('{Escape}');
 
     // ...and, with Pau's vote in, everyone gets the result of all the votes.

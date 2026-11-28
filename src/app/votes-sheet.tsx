@@ -1,4 +1,4 @@
-import { Check, Star01 } from '@untitledui/icons';
+import { Star01 } from '@untitledui/icons';
 import { type ReactNode, useState } from 'react';
 
 import { Button } from '@/components/base/buttons/button';
@@ -34,19 +34,16 @@ const isComplete = (draft: Readonly<Record<string, number>>): draft is Scores =>
 
 const formatScore = (value: number): string => value.toFixed(1).replace('.', ',');
 
+/** One vote per flat: once sent, it cannot be changed. */
 const VoteCard = ({
   stop,
-  saved,
   onRate,
 }: {
   readonly stop: Stop;
-  readonly saved: Scores | undefined;
   readonly onRate: (scores: Scores) => Promise<void>;
 }) => {
-  const [draft, setDraft] = useState<Readonly<Record<string, number>>>(saved ?? EMPTY_SCORES);
+  const [draft, setDraft] = useState<Readonly<Record<string, number>>>(EMPTY_SCORES);
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle');
-  const unchanged =
-    saved !== undefined && CATEGORY_LABELS.every(({ id }) => draft[id] === saved[id]);
 
   const send = async () => {
     if (!isComplete(draft)) {
@@ -55,7 +52,6 @@ const VoteCard = ({
     setStatus('sending');
     try {
       await onRate(draft);
-      setStatus('idle');
     } catch {
       setStatus('error');
     }
@@ -63,20 +59,13 @@ const VoteCard = ({
 
   return (
     <li className="relative flex flex-col gap-3 rounded-xl p-4 ring-1 ring-secondary">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-md font-semibold text-primary">{stop.name}</h3>
-        {unchanged && (
-          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-success-primary">
-            <Check className="size-4" aria-hidden="true" />
-            Vot enviat
-          </span>
-        )}
-      </div>
+      <h3 className="min-w-0 truncate text-md font-semibold text-primary">{stop.name}</h3>
       {CATEGORY_LABELS.map(({ id, label }) => (
         <StarRating
           key={id}
           label={label}
           value={draft[id] ?? 0}
+          isDisabled={status === 'sending'}
           onChange={(value) => {
             setDraft((current) => ({ ...current, [id]: value }));
           }}
@@ -87,15 +76,18 @@ const VoteCard = ({
           No s’ha pogut enviar. Torna-ho a provar.
         </p>
       )}
+      <p className="text-xs text-tertiary">
+        Un cop enviat, el vot no es pot canviar, i veuràs el resultat de tothom.
+      </p>
       <Button
         size="lg"
-        isDisabled={!isComplete(draft) || unchanged}
+        isDisabled={!isComplete(draft)}
         isLoading={status === 'sending'}
         onPress={() => {
           void send();
         }}
       >
-        {saved === undefined ? 'Envia el vot' : 'Canvia el vot'}
+        Envia el vot
       </Button>
     </li>
   );
@@ -168,6 +160,7 @@ const ResultRow = ({ result, place }: { readonly result: StopResult; readonly pl
     </dl>
     <p className="text-xs text-tertiary">
       {result.votes === 1 ? '1 vot' : `${String(result.votes)} vots`}
+      {result.open && ' · Provisional: la votació continua oberta'}
     </p>
   </li>
 );
@@ -182,15 +175,18 @@ const Section = ({ title, children }: { readonly title: string; readonly childre
 /**
  * Voting, in one place: the host's open/close controls (only if the
  * organizer named them), a card to vote on every open stop, and the ranking
- * of the closed ones. Open stops show no running total, so nobody is swayed.
+ * of the closed ones and of the open ones you already voted on. One vote per
+ * flat, never changed; whoever has not voted yet sees no running total.
  */
 export const VotesSheet = ({ snapshot, meId, onClose, onRound, onRate }: VotesSheetProps) => {
   const voting = snapshot;
   const rounds = currentRounds(voting);
   const isHost = snapshot.hosts.has(meId);
-  const open = snapshot.stops.filter(({ id }) => isOpen(rounds, id));
-  const ranking = results(voting, snapshot.stops);
-  const own = (stopId: string) => scoresOf(voting, meId, stopId);
+  // Open flats this person has not voted on yet: once voted, they move to the results.
+  const toVote = snapshot.stops.filter(
+    ({ id }) => isOpen(rounds, id) && scoresOf(voting, meId, id) === undefined,
+  );
+  const ranking = results(voting, snapshot.stops, meId);
 
   return (
     <FloatingPanel label="Votacions" onClose={onClose} className="bg-primary">
@@ -202,14 +198,13 @@ export const VotesSheet = ({ snapshot, meId, onClose, onRound, onRate }: VotesSh
         <CloseButton label="Tanca" onPress={onClose} />
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 sm:p-6">
-        {open.length > 0 ? (
+        {toVote.length > 0 ? (
           <Section title="Vota ara">
             <ul className="flex flex-col gap-3">
-              {open.map((stop) => (
+              {toVote.map((stop) => (
                 <VoteCard
                   key={`${stop.id}:${rounds.get(stop.id)?.id ?? ''}`}
                   stop={stop}
-                  saved={own(stop.id)}
                   onRate={(scores) => onRate(stop.id, scores)}
                 />
               ))}

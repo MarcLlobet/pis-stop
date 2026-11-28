@@ -66,17 +66,30 @@ export interface StopResult {
   readonly byCategory: Scores;
   /** Mean of the four category means. */
   readonly total: number;
+  /** Still open: the result can change as more people vote. */
+  readonly open: boolean;
 }
 
 /**
- * Results for the stops whose voting is closed (open ones stay hidden, so
- * nobody is swayed by the running total), best first.
+ * Results, best first, for the stops whose voting is closed and, if a voter
+ * is given, for the open ones they already voted on: someone who has voted
+ * sees the running result, someone who has not cannot be swayed by it.
  */
-export const results = (voting: Voting, stops: readonly Stop[]): readonly StopResult[] => {
+export const results = (
+  voting: Voting,
+  stops: readonly Stop[],
+  voterId?: string,
+): readonly StopResult[] => {
   const current = currentRounds(voting);
   const valid = validRatings(voting);
+  const voted = (stopId: string): boolean =>
+    voterId !== undefined &&
+    valid.some((rating) => rating.authorId === voterId && rating.stopId === stopId);
   return stops
-    .filter((stop) => current.get(stop.id)?.status === 'closed')
+    .filter((stop) => {
+      const status = current.get(stop.id)?.status;
+      return status === 'closed' || (status === 'open' && voted(stop.id));
+    })
     .map((stop): StopResult => {
       const own = valid.filter((rating) => rating.stopId === stop.id);
       const byCategory = {
@@ -90,6 +103,7 @@ export const results = (voting: Voting, stops: readonly Stop[]): readonly StopRe
         votes: own.length,
         byCategory,
         total: average(Object.values(byCategory)),
+        open: current.get(stop.id)?.status === 'open',
       };
     })
     .sort((a, b) => b.total - a.total || b.votes - a.votes);

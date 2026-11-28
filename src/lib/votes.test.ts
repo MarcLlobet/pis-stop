@@ -122,6 +122,21 @@ describe('results', () => {
     expect(found[1]?.total).toBe(2.75);
   });
 
+  it('also shows an open stop to someone who already voted on it, marked as open', () => {
+    const rounds = [round('a', 's1', 'open', 0), round('b', 's2', 'open', 0)];
+    const ratings = [
+      rating('1', 'ana', 's1', stars(4), 100),
+      rating('2', 'biel', 's1', stars(2), 100),
+      rating('3', 'biel', 's2', stars(5), 100),
+    ];
+    const forAna = results({ rounds, ratings }, stops, 'ana');
+    expect(forAna.map(({ stop: { id } }) => id)).toEqual(['s1']);
+    expect(forAna[0]).toMatchObject({ votes: 2, total: 3, open: true });
+    // Without a voter (or for someone who has not voted), open stops stay hidden.
+    expect(results({ rounds, ratings }, stops)).toEqual([]);
+    expect(results({ rounds, ratings }, stops, 'carla')).toEqual([]);
+  });
+
   it('gives a stop nobody rated a zero rather than hiding it', () => {
     const found = results({ rounds: [round('a', 's1', 'closed', 0)], ratings: [] }, stops);
     expect(found).toHaveLength(1);
