@@ -62,7 +62,7 @@ const VoteCard = ({
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl p-4 ring-1 ring-secondary">
+    <li className="relative flex flex-col gap-3 rounded-xl p-4 ring-1 ring-secondary">
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-md font-semibold text-primary">{stop.name}</h3>
         {unchanged && (
@@ -201,7 +201,7 @@ export const VotesSheet = ({ snapshot, meId, onClose, onRound, onRate }: VotesSh
         </div>
         <CloseButton label="Tanca" onPress={onClose} />
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 sm:p-6">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 sm:p-6">
         {open.length > 0 ? (
           <Section title="Vota ara">
             <ul className="flex flex-col gap-3">

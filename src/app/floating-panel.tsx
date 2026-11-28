@@ -28,12 +28,15 @@ export const FloatingPanel = ({ label, onClose, className, children }: FloatingP
     };
   }, [onClose]);
 
+  // `overflow-clip`, not `overflow-hidden`: a hidden overflow can still be
+  // scrolled by the browser (to bring a focused field into view), which slid
+  // the whole content out of the rounded frame and left it black on Android.
   return (
     <section
       role="dialog"
       aria-label={label}
       className={cx(
-        'fixed inset-x-3 bottom-24 z-30 flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl shadow-xl ring-1 ring-secondary sm:inset-x-auto sm:right-4 sm:w-96',
+        'fixed inset-x-3 bottom-24 z-30 flex max-h-[70dvh] flex-col overflow-clip rounded-2xl shadow-xl ring-1 ring-secondary sm:inset-x-auto sm:right-4 sm:w-96',
         className,
       )}
     >

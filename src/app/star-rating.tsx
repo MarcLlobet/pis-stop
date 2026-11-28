@@ -23,7 +23,9 @@ export const StarRating = ({ label, value, onChange, isDisabled = false }: StarR
       onChange(Number(next));
     }}
     isDisabled={isDisabled}
-    className="flex items-center justify-between gap-3"
+    // `relative`: each star's visually hidden radio input is positioned in
+    // this row, so focusing it never scrolls anything outside the list.
+    className="relative flex items-center justify-between gap-3"
   >
     <span className="text-sm font-medium text-secondary" aria-hidden="true">
       {label}
