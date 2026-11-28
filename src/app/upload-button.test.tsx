@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { UploadButton } from './upload-button';
+import { SAVE_OFFER_MS, UploadButton } from './upload-button';
 
 const fileInput = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -84,5 +84,37 @@ describe('UploadButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ara no' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('does not show the offer over an open sheet, so it never hides its buttons', () => {
+    render(
+      <UploadButton
+        status={{ kind: 'done', files: [new File(['a'], 'a.jpg')] }}
+        onFiles={vi.fn()}
+        onDismiss={vi.fn()}
+        onSave={vi.fn()}
+        covered
+      />,
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fes una foto' })).toBeInTheDocument();
+  });
+
+  it('lets the offer go by itself after a few seconds', () => {
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
+    render(
+      <UploadButton
+        status={{ kind: 'done', files: [new File(['a'], 'a.jpg')] }}
+        onFiles={vi.fn()}
+        onDismiss={onDismiss}
+        onSave={vi.fn()}
+      />,
+    );
+    vi.advanceTimersByTime(SAVE_OFFER_MS - 1);
+    expect(onDismiss).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onDismiss).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });

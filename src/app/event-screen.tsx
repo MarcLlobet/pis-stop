@@ -239,6 +239,7 @@ export const EventScreen = ({
             void upload.uploadFiles(files);
           }}
           onDismiss={upload.dismiss}
+          covered={panel !== null || opened !== null || group !== null}
           onSave={(files) => {
             void savePhotos(files);
           }}

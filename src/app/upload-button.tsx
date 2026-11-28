@@ -1,4 +1,5 @@
 import { Camera01, Check, Download01 } from '@untitledui/icons';
+import { useEffect } from 'react';
 import { FileTrigger as AriaFileTrigger } from 'react-aria-components';
 
 import { Button } from '@/components/base/buttons/button';
@@ -11,9 +12,33 @@ interface UploadButtonProps {
   readonly onDismiss: () => void;
   /** Keeps a copy of the just uploaded originals on the phone. */
   readonly onSave: (files: readonly File[]) => void;
+  /**
+   * A sheet is open over the map: the offer to save would sit on top of it
+   * (and of its buttons, such as "Envia el vot"), so it is not shown.
+   */
+  readonly covered?: boolean;
 }
 
-export const UploadButton = ({ status, onFiles, onDismiss, onSave }: UploadButtonProps) => {
+/** The offer to save goes away by itself, so it never stays in the way. */
+export const SAVE_OFFER_MS = 12_000;
+
+export const UploadButton = ({
+  status,
+  onFiles,
+  onDismiss,
+  onSave,
+  covered = false,
+}: UploadButtonProps) => {
+  useEffect(() => {
+    if (status.kind !== 'done') {
+      return undefined;
+    }
+    const timer = setTimeout(onDismiss, SAVE_OFFER_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [status, onDismiss]);
+
   const busy = status.kind === 'uploading';
   const select = (files: FileList | null) => {
     onFiles(Array.from(files ?? []));
@@ -31,7 +56,7 @@ export const UploadButton = ({ status, onFiles, onDismiss, onSave }: UploadButto
           </Button>
         </div>
       )}
-      {status.kind === 'done' && (
+      {status.kind === 'done' && !covered && (
         <div
           role="status"
           className="pointer-events-auto flex items-center gap-2 rounded-xl bg-primary py-1.5 pr-1.5 pl-3 text-sm text-secondary shadow-lg ring-1 ring-secondary"
