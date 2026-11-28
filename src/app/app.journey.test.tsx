@@ -467,7 +467,10 @@ describe('l’app, pantalla per pantalla', () => {
     await headerOf('Correpisos 2026');
     await user.click(screen.getByRole('button', { name: /^Votacions/ }));
     const results = await screen.findByRole('dialog', { name: 'Votacions' });
-    const row = await within(results).findByText('Pis de la Júlia, carrer de Verdi');
+    const ranking = (await within(results).findByText('Resultats')).closest('section');
+    const row = within(ranking ?? expect.unreachable()).getByText(
+      'Pis de la Júlia, carrer de Verdi',
+    );
     const card = row.closest('li') ?? expect.unreachable();
     expect(card).toHaveTextContent('2 vots');
     // Category means 4.5, 4, 4.5 and 3.5: overall 4.1.

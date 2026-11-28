@@ -8,6 +8,8 @@ interface ErrorBoundaryProps {
   /** What failed, in the message people see ("Votacions"). */
   readonly label: string;
   readonly onClose: () => void;
+  /** The button's text: "Tanca" for a panel, "Torna a carregar" for the app. */
+  readonly actionLabel?: string;
 }
 
 interface ErrorBoundaryState {
@@ -31,7 +33,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // eslint-disable-next-line functional/no-this-expressions -- React's class API
     const { error } = this.state;
     // eslint-disable-next-line functional/no-this-expressions -- React's class API
-    const { children, label, onClose } = this.props;
+    const { children, label, onClose, actionLabel = 'Tanca' } = this.props;
     if (error === null) {
       return children;
     }
@@ -46,7 +48,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         </p>
         <p className="text-sm break-words text-tertiary">{error.message}</p>
         <Button color="secondary" onPress={onClose}>
-          Tanca
+          {actionLabel}
         </Button>
       </section>
     );

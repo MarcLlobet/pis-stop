@@ -7,6 +7,7 @@ import type { CloudinaryConfig } from '../lib/cloudinary';
 import { type AblyConfig, parseAblyConfig, parseCloudinaryConfig } from '../lib/config';
 import { browserKeyStore, clearLocationHash, readLocationHash } from '../platform/browser';
 import { canScanQr } from '../platform/qr-scanner';
+import { ErrorBoundary } from './error-boundary';
 import { EventApp, type EventSource } from './event-app';
 import type { EventSwitcher } from './events-sheet';
 import { Landing } from './landing';
@@ -80,13 +81,22 @@ export const App = () => {
     );
   }
   return (
-    <EventApp
-      // A new event is a new app: identity, data and live location start over.
-      key={source.kind === 'event' ? source.keys.tag : 'demo'}
-      source={source}
-      onLeave={leave}
-      switcher={switcher}
-      onEventName={rememberName}
-    />
+    // Whatever fails, never a blank screen: say what happened and offer a reload.
+    <ErrorBoundary
+      label="Pis Stop"
+      actionLabel="Torna a carregar"
+      onClose={() => {
+        window.location.reload();
+      }}
+    >
+      <EventApp
+        // A new event is a new app: identity, data and live location start over.
+        key={source.kind === 'event' ? source.keys.tag : 'demo'}
+        source={source}
+        onLeave={leave}
+        switcher={switcher}
+        onEventName={rememberName}
+      />
+    </ErrorBoundary>
   );
 };
