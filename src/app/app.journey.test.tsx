@@ -17,7 +17,7 @@ import { toHex, utf8 } from '../lib/encoding';
 import { generateIdentity, type Identity } from '../lib/identity';
 import { readInviteText } from '../lib/invite';
 import { sealPing } from '../lib/location';
-import { publishEntry } from '../lib/repository';
+import { createCloudinaryRepository, publishEntry } from '../lib/repository';
 import type { LatLng } from '../lib/types';
 import { browserKeyStore } from '../platform/browser';
 import { createFakeCloudinary, type FakeCloudinary, readBlob } from '../test/fake-cloudinary';
@@ -32,6 +32,7 @@ import {
   contains,
   CORREPISOS,
   createEvent,
+  deps,
   image,
   join,
   newPhone,
@@ -397,5 +398,84 @@ describe('l’app, pantalla per pantalla', () => {
     expect(profiles[0]?.avatarUrl).toBe(
       `bytes:image/jpeg:${toHex(jpeg(...utf8('NEW-AVATAR-OF-JULIA')))}`,
     );
+  });
+
+  it('vota amb la colla, l’amfitrió tanca la votació i tothom en veu el resultat', async () => {
+    const { user, event } = await juliaJoinsAndPosts();
+    // Pau, on his phone, with a real clock (votes after a close do not count).
+    const pausPhone = newPhone(state.cloud);
+    const pauRepository = createCloudinaryRepository(pausPhone.client, event.keys, {
+      ...deps,
+      now: () => new Date(),
+    });
+    await pauRepository.load();
+    const pauId = await join(pauRepository, 'Pau');
+    const seen = await pauRepository.load();
+    const juliaId =
+      [...seen.profiles.values()].find(({ name }) => name === 'Júlia')?.id ?? expect.unreachable();
+    const [firstStop] = seen.stops;
+    const stopId = firstStop?.id ?? expect.unreachable();
+
+    // Marc, the organizer, makes Júlia a host (what `pnpm event:host` does).
+    await publishEntry(
+      pausPhone.client,
+      event.keys,
+      {
+        meta: { kind: 'host', profileId: juliaId, grantedAt: new Date().toISOString() },
+        payload: new Uint8Array(0),
+      },
+      event.organizer.privateKey,
+      event.preset,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actualitza' }));
+    await headerOf('Correpisos 2026');
+
+    // Júlia opens the voting on the first flat.
+    await user.click(screen.getByRole('button', { name: /^Votacions/ }));
+    const panel = await screen.findByRole('dialog', { name: 'Votacions' });
+    const [open] = within(panel).getAllByRole('button', { name: 'Obre' });
+    await user.click(open ?? expect.unreachable());
+    await within(panel).findByText('Vota ara');
+
+    // Pau votes from his phone...
+    await pauRepository.load();
+    await pauRepository.publishRating(pauId, {
+      stopId,
+      scores: { presentation: 5, originality: 4, taste: 5, craft: 3 },
+    });
+
+    // ...and Júlia from the app: four stars in every category.
+    const categories = ['Presentació', 'Originalitat', 'Sabor', 'Elaboració'];
+    await categories.reduce(async (previous, category) => {
+      await previous;
+      const group = within(panel).getByRole('radiogroup', { name: category });
+      await user.click(within(group).getByRole('radio', { name: '4 estrelles' }));
+    }, Promise.resolve());
+    await user.click(within(panel).getByRole('button', { name: 'Envia el vot' }));
+    await within(panel).findByText('Vot enviat');
+    // While it is open, nobody sees a running total.
+    expect(within(panel).queryByText('Resultats')).not.toBeInTheDocument();
+
+    // Júlia closes it (the host row's button, not the panel's close button)...
+    const hostRow = within(panel).getByText('Votació oberta').closest('li') ?? expect.unreachable();
+    await user.click(within(hostRow).getByRole('button', { name: 'Tanca' }));
+    await within(panel).findByText('Resultats');
+    await user.keyboard('{Escape}');
+
+    // ...and, with Pau's vote in, everyone gets the result of all the votes.
+    await user.click(screen.getByRole('button', { name: 'Actualitza' }));
+    await headerOf('Correpisos 2026');
+    await user.click(screen.getByRole('button', { name: /^Votacions/ }));
+    const results = await screen.findByRole('dialog', { name: 'Votacions' });
+    const row = await within(results).findByText('Pis de la Júlia, carrer de Verdi');
+    const card = row.closest('li') ?? expect.unreachable();
+    expect(card).toHaveTextContent('2 vots');
+    // Category means 4.5, 4, 4.5 and 3.5: overall 4.1.
+    expect(card).toHaveTextContent('4,1');
+
+    // Pau, on his phone, sees the same result.
+    const { rounds, ratings } = await pauRepository.load();
+    expect(rounds.at(-1)?.status).toBe('closed');
+    expect(ratings).toHaveLength(2);
   });
 });

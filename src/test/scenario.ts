@@ -88,7 +88,13 @@ export const createEvent = async (cloud: FakeCloudinary, file: EventFile) => {
     await publishEntry(client, keys, entry, organizer.privateKey, preset);
   }, Promise.resolve());
 
-  return { invite: buildInviteUrl(APP_URL, { secret, organizer: fingerprint }), secret, preset };
+  return {
+    invite: buildInviteUrl(APP_URL, { secret, organizer: fingerprint }),
+    secret,
+    preset,
+    organizer,
+    keys,
+  };
 };
 
 export interface Phone {

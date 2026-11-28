@@ -27,6 +27,7 @@ import type { PhotoView, ProfileView, Snapshot } from '../lib/snapshot';
 import type { Rating, Round, Scores } from '../lib/types';
 import { currentRounds, isOpen, scoresOf } from '../lib/votes';
 import { savePhotos } from '../platform/save-photo';
+import { ErrorBoundary } from './error-boundary';
 import { EventsSheet, type EventSwitcher } from './events-sheet';
 import { Gallery } from './gallery';
 import { InviteSheet } from './invite-sheet';
@@ -312,15 +313,22 @@ export const EventScreen = ({
       )}
 
       {panel === 'votes' && (
-        <VotesSheet
-          snapshot={snapshot}
-          meId={me.id}
+        <ErrorBoundary
+          label="Votacions"
           onClose={() => {
             setPanel(null);
           }}
-          onRound={sendRound}
-          onRate={sendRating}
-        />
+        >
+          <VotesSheet
+            snapshot={snapshot}
+            meId={me.id}
+            onClose={() => {
+              setPanel(null);
+            }}
+            onRound={sendRound}
+            onRate={sendRating}
+          />
+        </ErrorBoundary>
       )}
 
       {panel === 'security' && (
