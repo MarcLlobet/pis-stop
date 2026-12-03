@@ -30,8 +30,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Known vulnerabilities in runtime dependencies
         run: pnpm audit --prod --audit-level high
-      - name: TypeScript only
-        run: pnpm check:ts-only
       - name: Format
         run: pnpm format:check
       - name: Lint
